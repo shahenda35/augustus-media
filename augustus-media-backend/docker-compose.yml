@@ -1,0 +1,50 @@
+version: "3.8"
+services:
+    app:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        image: augustus_media_app
+        volumes:
+            - ./:/var/www
+        depends_on:
+            - mysql
+        environment:
+            - DB_HOST=mysql
+            - DB_DATABASE=augustus_media
+            - DB_USERNAME=root
+            - DB_PASSWORD=root
+
+    nginx:
+        image: nginx:alpine
+        ports:
+            - "80:80"
+        volumes:
+            - ./:/var/www
+            - ./nginx.conf:/etc/nginx/conf.d/default.conf
+        depends_on:
+            - app
+
+    mysql:
+        image: mysql:8.0
+        restart: always
+        environment:
+            MYSQL_ROOT_PASSWORD: root
+            MYSQL_DATABASE: augustus_media
+        ports:
+            - "3307:3306"
+        volumes:
+            - dbdata:/var/lib/mysql
+
+    phpmyadmin:
+        image: phpmyadmin/phpmyadmin
+        depends_on:
+            - mysql
+        environment:
+            PMA_HOST: mysql
+            MYSQL_ROOT_PASSWORD: root
+        ports:
+            - "8080:80"
+
+volumes:
+    dbdata:

@@ -1,0 +1,83 @@
+version: "3.8"
+
+services:
+  # Backend API
+  backend:
+    build:
+      context: ./augustus-media-backend
+      dockerfile: dockerfile
+    volumes:
+      - ./augustus-media-backend:/var/www
+    depends_on:
+      - mysql
+    environment:
+      - DB_HOST=mysql
+      - DB_DATABASE=augustus_media
+      - DB_USERNAME=root
+      - DB_PASSWORD=root
+    networks:
+      - augustus-network
+
+  # Frontend Application
+  frontend:
+    build:
+      context: ./augustus-media-frontend
+      dockerfile: dockerfile
+    volumes:
+      - ./augustus-media-frontend:/app
+      - /app/node_modules
+    environment:
+      - VITE_API_URL=http://localhost/api
+    depends_on:
+      - backend
+    networks:
+      - augustus-network
+
+  # Web Server (Nginx)
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./augustus-media-backend:/var/www
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - augustus-network
+
+  # Database
+  mysql:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: augustus_media
+    ports:
+      - "3307:3306"
+    volumes:
+      - dbdata:/var/lib/mysql
+    networks:
+      - augustus-network
+
+  # Database Management
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    depends_on:
+      - mysql
+    environment:
+      PMA_HOST: mysql
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "8080:80"
+    networks:
+      - augustus-network
+
+volumes:
+  dbdata:
+
+networks:
+  augustus-network:
+    driver: bridge
